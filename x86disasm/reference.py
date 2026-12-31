@@ -7,6 +7,7 @@ bug, not its.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -30,15 +31,16 @@ def available() -> bool:
 
 
 def objdump(code: bytes, base: int = 0) -> list[RefInsn]:
-    with tempfile.NamedTemporaryFile(suffix=".bin", delete=False) as f:
-        f.write(code)
-        path = f.name
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "input.bin")
+        with open(path, "wb") as f:
+            f.write(code)
 
-    out = subprocess.run(
-        ["objdump", "-D", "-b", "binary", "-m", "i386:x86-64",
-         "-M", "intel", f"--adjust-vma={base:#x}", path],
-        capture_output=True, text=True, check=True,
-    ).stdout
+        out = subprocess.run(
+            ["objdump", "-D", "-b", "binary", "-m", "i386:x86-64",
+             "-M", "intel", f"--adjust-vma={base:#x}", path],
+            capture_output=True, text=True, check=True,
+        ).stdout
 
     insns: list[RefInsn] = []
     for line in out.splitlines():
